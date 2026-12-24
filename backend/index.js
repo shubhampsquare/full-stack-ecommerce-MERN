@@ -5,11 +5,11 @@ const cookieParser = require('cookie-parser')
 const dotenv = require('dotenv')
 const mongoose = require("mongoose")
 const jwt = require('jsonwebtoken')
-const nodemailer = require("nodemailer")
 const bcrypt = require('bcryptjs')
 const { randomInt } = require('crypto')
 const authMiddleware = require("./middleware/auth.js")
 const { sanitizeUser } = require("./utils/cartHelpers.js")
+const { sendMail } = require("./utils/sendMail.js")
 
 // local modules
 const Product = require("./models/products.model.js")
@@ -112,14 +112,6 @@ const startSession = (res, user) => {
   res.cookie('token', token, cookieOptions)
 }
 
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-})
-
 app.get('/', (req, res) => {
   res.send('Hello World! you are at /')
 })
@@ -157,8 +149,7 @@ app.post('/send-otp', ensureDb, async (req, res) => {
     )
 
     try {
-      await transporter.sendMail({
-        from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+      await sendMail({
         to: email,
         subject: process.env.EMAIL_SUBJECT || 'Your OTP',
         text: `Your ShopFlick verification code is ${otp}. It is valid for 10 minutes.`,
